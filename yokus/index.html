@@ -123,4 +123,33 @@ document.getElementById('failure').addEventListener('keydown', function(event) {
   event.stopPropagation();
 });
 </script>
-<script src="Yokus.js"></script></body></html>
+<section id="deviceNotice" hidden style="position:fixed;inset:0;z-index:20;background:#14211f;color:#fff5da;padding:12vh 8vw;font:18px/1.5 system-ui">
+<h1>YOKUŞ klavyeyle oynanıyor</h1>
+<p>En iyi deneyim için oyunu bir bilgisayarda açabilirsin.</p>
+<button id="continueGame" style="background:#ffda72;color:#192322;border-radius:24px;padding:14px 24px">Yine de aç</button>
+</section>
+<noscript>YOKUŞ’u oynamak için JavaScript etkin olmalıdır.</noscript>
+<template id="gameScript"><script src="Yokus.js"></script></template>
+<script>
+(function () {
+  const notice = document.getElementById('deviceNotice');
+  let started = false;
+  function launch() {
+    if (started) return;
+    started = true;
+    notice.hidden = true;
+    document.getElementById('title').inert = false;
+    const original = document.getElementById('gameScript').content.querySelector('script');
+    const script = document.createElement('script');
+    if (original.hasAttribute('src')) script.src = original.getAttribute('src');
+    else script.textContent = original.textContent;
+    document.body.appendChild(script);
+  }
+  if (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches) {
+    document.getElementById('title').inert = true;
+    notice.hidden = false;
+    document.getElementById('continueGame').focus();
+    document.getElementById('continueGame').onclick = launch;
+  } else launch();
+})();
+</script></body></html>
