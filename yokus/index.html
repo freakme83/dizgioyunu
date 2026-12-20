@@ -1,5 +1,6 @@
 <!doctype html><html lang="tr"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
 <title>YOKUŞ v0.10 — Ankara’da Bir Sürüş Deneyimi</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#14211f;color:#fff5d8;font-family:"Helvetica Neue",Arial,sans-serif;user-select:none}
@@ -60,6 +61,9 @@ dl{font-size:14px;line-height:1.7}dt{float:left;font-weight:600;color:#ffe09b}dd
 #titleAbout:active,#pauseAbout:active{background:#fff0bb;color:#192322}
 @media(pointer:coarse){#titleAbout,#pauseAbout{min-height:44px}}
 @media(max-width:660px){#title{padding-right:4vw}#titleAbout,#pauseAbout{padding:10px 13px}}
+#analyticsPreference{position:fixed;right:12px;bottom:34px;z-index:21;max-width:min(330px,calc(100% - 24px));border:1px solid #fff5d859;border-radius:12px;background:#14211f;color:#fff5d8;padding:9px 12px;font:14px/1.45 system-ui}
+#analyticsPreference summary{cursor:pointer}
+#analyticsPreference label{display:flex;align-items:center;gap:8px}
 </style></head><body>
 <canvas id="world"></canvas><canvas id="hud"></canvas>
 <div id="title">
@@ -130,6 +134,124 @@ document.getElementById('failure').addEventListener('keydown', function(event) {
 </section>
 <noscript>YOKUŞ’u oynamak için JavaScript etkin olmalıdır.</noscript>
 <template id="gameScript"><script src="Yokus.js"></script></template>
+<details id="analyticsPreference" hidden>
+<summary>Ölçüm tercihleri</summary>
+<p>İzin verirsen Google Analytics bu sayfanın ziyaretini, sürüşün başlamasını ve taksi yolculuğunun temel adımlarını ölçer.</p>
+<label><input id="analyticsAllowed" type="checkbox"> Google Analytics’e izin ver</label>
+</details>
+<script>
+(function () {
+  const template = document.getElementById('gameScript');
+  if (location.origin !== 'https://dizgioyunu.com' || new URLSearchParams(location.search).has('review') ||
+      !template.content.querySelector('script[src]')) return;
+
+  const id = 'G-GVVFCT9J5D';
+  const disabled = 'ga-disable-' + id;
+  const preference = 'yokus.analytics';
+  const cookiePath = '/yokus';
+  const panel = document.getElementById('analyticsPreference');
+  const checkbox = document.getElementById('analyticsAllowed');
+  const pending = [];
+  let script, loaded = false, configured = false, viewed = false, flushTimer;
+  window[disabled] = true;
+
+  function gtag() { window.dataLayer.push(arguments); }
+  function flush() {
+    flushTimer = undefined;
+    if (!checkbox.checked || !loaded) return;
+    if (!configured) {
+      window.dataLayer ||= [];
+      gtag('consent', 'default', {
+        analytics_storage: 'granted', ad_storage: 'denied',
+        ad_user_data: 'denied', ad_personalization: 'denied',
+      });
+      gtag('js', new Date());
+      gtag('config', id, {
+        send_page_view: false,
+        allow_google_signals: false,
+        allow_ad_personalization_signals: false,
+        cookie_prefix: 'yokus',
+        cookie_domain: 'none',
+        cookie_path: cookiePath,
+        page_location: location.origin + '/yokus/',
+        page_referrer: '',
+        ignore_referrer: true,
+        page_title: 'YOKUŞ',
+      });
+      configured = true;
+    }
+    if (!viewed) {
+      gtag('event', 'page_view', { send_to: id });
+      viewed = true;
+    }
+    for (const [name, params] of pending.splice(0)) gtag('event', name, params);
+  }
+
+  function scheduleFlush() {
+    if (loaded && flushTimer === undefined) flushTimer = setTimeout(flush, 0);
+  }
+
+  window.reportYokusEvent = function (name, mode) {
+    if (!checkbox.checked || !script) return;
+    const params = { send_to: id };
+    if (name === 'game_start') {
+      if (mode !== 'serbest' && mode !== 'taksi') return;
+      params.game_mode = mode;
+    } else if (name !== 'taxi_pickup' && name !== 'taxi_trip_completed') return;
+    pending.push([name, params]);
+    scheduleFlush();
+  };
+
+  function apply(allowed) {
+    checkbox.checked = allowed;
+    window[disabled] = !allowed;
+    if (!allowed) {
+      pending.length = 0;
+      for (const cookie of document.cookie.split(';')) {
+        const name = cookie.split('=')[0].trim();
+        if (/^yokus_ga(?:_[A-Z0-9]+)?$/.test(name))
+          document.cookie = name + '=; Max-Age=0; Path=' + cookiePath + '; Secure; SameSite=Lax';
+      }
+      return;
+    }
+    if (!script) {
+      // Set up the queue before loading Google's asynchronous consumer.
+      window.dataLayer ||= [];
+      script = document.createElement('script');
+      script.async = true;
+      script.referrerPolicy = 'no-referrer';
+      script.onload = () => { loaded = true; scheduleFlush(); };
+      script.onerror = () => {
+        script.remove();
+        script = undefined;
+        pending.length = 0;
+      };
+      script.src = 'https://www.googletagmanager.com/gtag/js?id=' + id;
+      document.head.appendChild(script);
+    }
+    scheduleFlush();
+  }
+
+  function restore() {
+    let allowed = false;
+    try { allowed = localStorage.getItem(preference) === 'yes'; } catch {}
+    apply(allowed);
+  }
+
+  panel.addEventListener('keydown', (event) => event.stopPropagation());
+
+  checkbox.onchange = () => {
+    try { localStorage.setItem(preference, checkbox.checked ? 'yes' : 'no'); } catch {}
+    apply(checkbox.checked);
+  };
+  addEventListener('storage', (event) => {
+    if (event.key === preference || event.key === null) restore();
+  });
+  addEventListener('pageshow', (event) => { if (event.persisted) restore(); });
+  panel.hidden = false;
+  restore();
+})();
+</script>
 <script>
 (function () {
   const notice = document.getElementById('deviceNotice');
