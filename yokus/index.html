@@ -27,6 +27,9 @@ dl{font-size:14px;line-height:1.7}dt{float:left;font-weight:600;color:#ffe09b}dd
 .options{display:flex;gap:11px;flex-wrap:wrap}.options button{font-size:10px;color:#ffdb72}
 #resume{margin-top:14px}
 #notice{position:absolute;bottom:13%;left:50%;transform:translateX(-50%);padding:9px 17px;background:#122328d9;border-radius:22px;font-size:13px;opacity:0;transition:opacity .22s;pointer-events:none}
+#qualityHint{position:absolute;top:150px;left:50%;transform:translateX(-50%);width:min(390px,92vw);padding:12px 16px;background:#122328ee;border:1px solid #ffda728c;border-radius:14px;text-align:center;font-size:13px}
+#qualityHint p{margin:0 0 4px}
+#qualityHint button{margin:0 8px;padding:8px 6px;color:#ffdb72;font-size:11px}
 #modes{margin-top:6vh;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 #modes button{margin:0;border:1px solid #fff8d879;border-radius:27px;padding:15px 24px;display:flex;align-items:center;gap:11px}
 #modes #taxi{background:#112529d9}
@@ -61,9 +64,18 @@ dl{font-size:14px;line-height:1.7}dt{float:left;font-weight:600;color:#ffe09b}dd
 #titleAbout:active,#pauseAbout:active{background:#fff0bb;color:#192322}
 @media(pointer:coarse){#titleAbout,#pauseAbout{min-height:44px}}
 @media(max-width:660px){#title{padding-right:4vw}#titleAbout,#pauseAbout{padding:10px 13px}}
-#analyticsPreference{position:fixed;right:12px;bottom:34px;z-index:21;max-width:min(330px,calc(100% - 24px));border:1px solid #fff5d859;border-radius:12px;background:#14211f;color:#fff5d8;padding:9px 12px;font:14px/1.45 system-ui}
-#analyticsPreference summary{cursor:pointer}
-#analyticsPreference label{display:flex;align-items:center;gap:8px}
+ .measurement{width:min(100%,470px);color:#fff5d8;font:14px/1.45 system-ui}
+.measurement:not([hidden]){margin:12px 0}
+.measurement p,#panel .measurement p{font:inherit;opacity:1;margin:6px 0 8px}
+.measurement summary{width:max-content;max-width:100%;min-height:44px;display:list-item;align-content:center;cursor:pointer}
+.measurement[open],#measurementWelcome{padding:9px 12px;background:#14211ff2;border:1px solid #fff5d859;border-radius:12px}
+.measurementChoices{display:flex;flex-wrap:wrap;gap:8px}
+.measurementChoices button{border:1px solid #fff5d88c;border-radius:9px;padding:7px 12px;min-height:44px;background:#233630;color:#fff5d8;letter-spacing:0}
+.measurementChoices button:hover,.measurementChoices button[aria-pressed=true]{border-color:#ffda72;background:#34473a}
+.measurement :is(button,summary):focus-visible{outline:2px solid #ffda72;outline-offset:2px}
+#title:has(#measurementWelcome:not([hidden])){overflow:auto;justify-content:safe center;padding-top:2vh}
+#title:has(#measurementWelcome:not([hidden])) #tip{position:static;margin-top:10px}
+#deviceNotice{overflow:auto}
 </style></head><body>
 <canvas id="world"></canvas><canvas id="hud"></canvas>
 <div id="title">
@@ -71,8 +83,15 @@ dl{font-size:14px;line-height:1.7}dt{float:left;font-weight:600;color:#ffe09b}dd
 <h1>YOKUŞ</h1><div class="sub">Ankara’da Bir Sürüş Deneyimi</div>
 <div id="modes"><button id="go" disabled>SOKAKLAR HAZIRLANIYOR…</button><button id="taxi" disabled><span class="checks"></span>TAKSİ</button><button id="soon" disabled>HIZ YARIŞI<small>YAKINDA</small></button></div>
 <div><button id="titleAbout">OYUN HAKKINDA</button> <a id="supportLink" href="https://buymeacoffee.com/dizgioyunu" target="_blank" rel="noopener noreferrer" aria-label="Destekle! (yeni sekmede açılır)">Destekle!</a> · <span lang="tr">Dil: Türkçe</span></div>
+<section id="measurementWelcome" class="measurement" aria-label="Ölçüm tercihleri" hidden><strong>Ölçüm tercihleri</strong><p>İzin verirsen Google Analytics sayfa ziyaretini, sürüşe başlamanı ve taksi yolculuğunun temel adımlarını ölçer. Seçim yapmadan da oynayabilirsin.</p>
+<div class="measurementChoices">
+<button type="button" data-measurement="yes">İzin ver</button>
+<button type="button" data-measurement="no">İzin verme</button>
+</div></section>
 <div id="tip">W A S D &nbsp; sürüş &nbsp; &nbsp; · &nbsp; &nbsp; C &nbsp; kamera &nbsp; &nbsp; · &nbsp; &nbsp; Esc &nbsp; harita ve kontroller</div>
 </div>
+<div id="qualityHint" role="status" hidden><p>Oyun bu bilgisayarda yavaş akıyor. Düşük ayrıntı akıcılığı artırabilir.</p>
+<button type="button" id="hintLow">DÜŞÜK’E GEÇ</button><button type="button" id="hintClose">YÜKSEKTE KAL</button></div>
 <div id="menu" hidden><div id="panel">
 <section><canvas id="map" width="640" height="920"></canvas>
 <div class="maprow"><button id="minus" aria-label="Uzaklaştır">−</button><button id="plus" aria-label="Yakınlaştır">+</button><button id="locate">ARACIM</button><button id="fitMap">GENEL GÖRÜNÜM</button><small>Yakınlaştırmak için kaydırın · Haritayı sürükleyin</small></div>
@@ -83,7 +102,11 @@ dl{font-size:14px;line-height:1.7}dt{float:left;font-weight:600;color:#ffe09b}dd
 <dl><dt>W / ↑</dt><dd>Gaz</dd><dt>A D / ← →</dt><dd>Direksiyon</dd><dt>S / ↓</dt><dd>Fren · otomatikte geri gitmek için basılı tutun</dd><dt>Boşluk</dt><dd>El frenini aç / kapat</dd><dt>M</dt><dd>Otomatik / manuel</dd><dt>Q / E</dt><dd>Vites düşür / yükselt · R N 1–4</dd><dt>C / Sürükle</dt><dd>Kamerayı değiştir / etrafa bak</dd>
 <dt>J / K</dt><dd>Sol / sağ sinyal · kapatmak için tekrar basın</dd>
 <dt>R</dt><dd>Başlangıca dön</dd><dt>H</dt><dd>Göstergeleri aç / kapat</dd><dt>Esc</dt><dd>Harita ve kontroller</dd></dl>
-<div><button id="pauseAbout">OYUN HAKKINDA</button> · <label for="language">Dil</label> <select id="language" lang="tr"><option value="tr" selected>Türkçe</option></select></div><div class="options"><button id="sound"></button><button id="quality"></button><button id="traffic"></button></div><button id="resume">DEVAM ET &nbsp; →</button><button id="home">ANA MENÜ</button>
+<div><button id="pauseAbout">OYUN HAKKINDA</button> · <label for="language">Dil</label> <select id="language" lang="tr"><option value="tr" selected>Türkçe</option></select></div><div class="options"><button id="sound"></button><button id="quality"></button><button id="traffic"></button></div><details id="measurementPause" class="measurement" hidden><summary>Ölçüm tercihleri</summary><p>İzin verirsen Google Analytics sayfa ziyaretini, sürüşe başlamanı ve taksi yolculuğunun temel adımlarını ölçer. Seçim yapmadan da oynayabilirsin.</p>
+<div class="measurementChoices">
+<button type="button" data-measurement="yes">İzin ver</button>
+<button type="button" data-measurement="no">İzin verme</button>
+</div></details><button id="resume">DEVAM ET &nbsp; →</button><button id="home">ANA MENÜ</button>
 <p style="font-size:10px;line-height:1.35;opacity:.64">Harita verileri © <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap contributors</a>, ODbL. Terrain produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA&#59; all rights reserved.</p>
 </section></div></div>
 <dialog id="about" style="background:#172a2b;color:#fff5d8;border:1px solid #ffda72;border-radius:18px;width:min(580px,94vw);max-height:90vh;overflow:auto">
@@ -131,14 +154,14 @@ document.getElementById('failure').addEventListener('keydown', function(event) {
 <h1>YOKUŞ klavyeyle oynanıyor</h1>
 <p>En iyi deneyim için oyunu bir bilgisayarda açabilirsin.</p>
 <button id="continueGame" style="background:#ffda72;color:#192322;border-radius:24px;padding:14px 24px">Yine de aç</button>
+<details id="measurementMobile" class="measurement" hidden><summary>Ölçüm tercihleri</summary><p>İzin verirsen Google Analytics sayfa ziyaretini, sürüşe başlamanı ve taksi yolculuğunun temel adımlarını ölçer. Seçim yapmadan da oynayabilirsin.</p>
+<div class="measurementChoices">
+<button type="button" data-measurement="yes">İzin ver</button>
+<button type="button" data-measurement="no">İzin verme</button>
+</div></details>
 </section>
 <noscript>YOKUŞ’u oynamak için JavaScript etkin olmalıdır.</noscript>
 <template id="gameScript"><script src="Yokus.js"></script></template>
-<details id="analyticsPreference" hidden>
-<summary>Ölçüm tercihleri</summary>
-<p>İzin verirsen Google Analytics bu sayfanın ziyaretini, sürüşün başlamasını ve taksi yolculuğunun temel adımlarını ölçer.</p>
-<label><input id="analyticsAllowed" type="checkbox"> Google Analytics’e izin ver</label>
-</details>
 <script>
 (function () {
   const template = document.getElementById('gameScript');
@@ -149,8 +172,11 @@ document.getElementById('failure').addEventListener('keydown', function(event) {
   const disabled = 'ga-disable-' + id;
   const preference = 'yokus.analytics';
   const cookiePath = '/yokus';
-  const panel = document.getElementById('analyticsPreference');
-  const checkbox = document.getElementById('analyticsAllowed');
+  const welcome = document.getElementById('measurementWelcome');
+  const pause = document.getElementById('measurementPause');
+  const mobile = document.getElementById('measurementMobile');
+  const buttons = document.querySelectorAll('[data-measurement]');
+  let choice = null;
   const pending = [];
   let script, loaded = false, configured = false, viewed = false, flushTimer;
   window[disabled] = true;
@@ -158,7 +184,7 @@ document.getElementById('failure').addEventListener('keydown', function(event) {
   function gtag() { window.dataLayer.push(arguments); }
   function flush() {
     flushTimer = undefined;
-    if (!checkbox.checked || !loaded) return;
+    if (choice !== 'yes' || !loaded) return;
     if (!configured) {
       window.dataLayer ||= [];
       gtag('consent', 'default', {
@@ -192,7 +218,7 @@ document.getElementById('failure').addEventListener('keydown', function(event) {
   }
 
   window.reportYokusEvent = function (name, mode) {
-    if (!checkbox.checked || !script) return;
+    if (choice !== 'yes' || !script) return;
     const params = { send_to: id };
     if (name === 'game_start') {
       if (mode !== 'serbest' && mode !== 'taksi') return;
@@ -202,8 +228,18 @@ document.getElementById('failure').addEventListener('keydown', function(event) {
     scheduleFlush();
   };
 
-  function apply(allowed) {
-    checkbox.checked = allowed;
+  function apply(next) {
+    const moveFocus = next !== null && welcome.contains(document.activeElement);
+    choice = next;
+    const allowed = choice === 'yes';
+    for (const button of buttons) {
+      button.setAttribute('aria-pressed', String(button.dataset.measurement === choice));
+    }
+    welcome.hidden = choice !== null;
+    if (moveFocus) {
+      const go = document.getElementById('go');
+      (go.disabled ? document.getElementById('titleAbout') : go).focus();
+    }
     window[disabled] = !allowed;
     if (!allowed) {
       pending.length = 0;
@@ -233,23 +269,26 @@ document.getElementById('failure').addEventListener('keydown', function(event) {
   }
 
   function restore() {
-    let allowed = false;
-    try { allowed = localStorage.getItem(preference) === 'yes'; } catch {}
-    apply(allowed);
+    try {
+      const saved = localStorage.getItem(preference);
+      apply(saved === 'yes' || saved === 'no' ? saved : null);
+    } catch { /* Storage unavailability must not stop play or erase a session choice. */ }
   }
 
-  panel.addEventListener('keydown', (event) => event.stopPropagation());
-
-  checkbox.onchange = () => {
-    try { localStorage.setItem(preference, checkbox.checked ? 'yes' : 'no'); } catch {}
-    apply(checkbox.checked);
-  };
+  for (const button of buttons) {
+    button.addEventListener('click', () => {
+      const next = button.dataset.measurement;
+      try { localStorage.setItem(preference, next); } catch {}
+      apply(next);
+    });
+  }
   addEventListener('storage', (event) => {
     if (event.key === preference || event.key === null) restore();
   });
   addEventListener('pageshow', (event) => { if (event.persisted) restore(); });
-  panel.hidden = false;
+  pause.hidden = mobile.hidden = false;
   restore();
+  mobile.open = choice === null;
 })();
 </script>
 <script>
