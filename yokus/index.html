@@ -1,7 +1,7 @@
 <!doctype html><html lang="tr"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>YOKUŞ v0.10 — Ankara’da Bir Sürüş Deneyimi</title>
+<title>YOKUŞ v0.11 — Ankara’da Bir Sürüş Deneyimi</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#14211f;color:#fff5d8;font-family:"Helvetica Neue",Arial,sans-serif;user-select:none}
 #world,#hud,#title,#menu{position:absolute;inset:0;width:100%;height:100%}#hud{pointer-events:none}
@@ -74,6 +74,9 @@ dialog h2 + .setting{border-top:0;margin-top:6px}
 .choices input:focus-visible + span{outline:3px solid #fff5d8;outline-offset:2px}
 #keys{display:grid;grid-template-columns:auto 1fr;gap:9px 20px;margin:16px 0 0;font-size:14.5px;align-items:center}
 #keys dt{white-space:nowrap}#keys dd{margin:0}
+#news ul{margin:0;padding-left:19px;font-size:14px;line-height:1.5}
+#news li{margin:5px 0}
+#news .version{margin:4px 0 0;color:#fff5d8c7}
 #notice{position:absolute;bottom:13%;left:50%;transform:translateX(-50%);padding:9px 17px;background:#122328d9;border-radius:22px;font-size:13px;opacity:0;transition:opacity .22s;pointer-events:none}
 #qualityHint{position:absolute;top:150px;left:50%;transform:translateX(-50%);width:min(390px,92vw);padding:12px 16px;background:#122328ee;border:1px solid #ffda728c;border-radius:14px;text-align:center;font-size:13px}
 #qualityHint p{margin:0 0 4px}
@@ -103,7 +106,7 @@ dialog h2 + .setting{border-top:0;margin-top:6px}
 <button id="go" class="primary" disabled><b>Serbest sürüş</b><small id="goNote">Sokaklar hazırlanıyor…</small></button>
 <button id="taxi" disabled><b><span class="checks"></span>Taksi</b><small>Yolcu alın, para kazanın</small></button>
 </div>
-<div id="extras"><button id="titleSettings" class="quiet" data-opens="settings">Ayarlar</button><button id="titleControls" class="quiet" data-opens="controls">Kontroller</button><button id="titleAbout" class="quiet" data-opens="about">Oyun hakkında</button><a id="supportLink" class="quiet" href="https://buymeacoffee.com/dizgioyunu" target="_blank" rel="noopener noreferrer" aria-label="Destekle! (yeni sekmede açılır)">Destekle ↗</a></div>
+<div id="extras"><button id="titleSettings" class="quiet" data-opens="settings">Ayarlar</button><button id="titleControls" class="quiet" data-opens="controls">Kontroller</button><button id="titleNews" class="quiet" data-opens="news">Yenilikler</button><button id="titleAbout" class="quiet" data-opens="about">Oyun hakkında</button><a id="supportLink" class="quiet" href="https://buymeacoffee.com/dizgioyunu" target="_blank" rel="noopener noreferrer" aria-label="Destekle! (yeni sekmede açılır)">Destekle ↗</a></div>
 <p id="soon">Yakında: Hız yarışı</p>
 <section id="measurementWelcome" class="measurement" aria-label="Ölçüm tercihleri" hidden><strong>Ölçüm tercihleri</strong><p>İzin verirsen Google Analytics sayfa ziyaretini, sürüşe başlamanı ve taksi yolculuğunun temel adımlarını ölçer. Seçim yapmadan da oynayabilirsin.</p>
 <div class="measurementChoices">
@@ -123,7 +126,7 @@ dialog h2 + .setting{border-top:0;margin-top:6px}
 <section id="pauseSide"><h2>Duraklatıldı</h2>
 <p id="stats" hidden></p><p id="missionHelp" hidden>Sarı rotayı izleyin, ayrılan alanda durun. Park etmek ve bırakmak için Boşluk’a basın. Yeni çağrı için N’ye basın. Başa dönmek veya sokak değiştirmek yolculuğu iptal eder.</p><p id="freeHelp">Rota çizmek için haritada bir noktaya tıklayın.</p>
 <button id="resume" class="primary">Devam et</button>
-<div class="stack"><button id="pauseSettings" class="quiet" data-opens="settings">Ayarlar</button><button id="pauseControls" class="quiet" data-opens="controls">Kontroller</button><button id="pauseAbout" class="quiet" data-opens="about">Oyun hakkında</button><button id="home" class="quiet">Ana menüye dön</button></div>
+<div class="stack"><button id="pauseSettings" class="quiet" data-opens="settings">Ayarlar</button><button id="pauseControls" class="quiet" data-opens="controls">Kontroller</button><button id="pauseNews" class="quiet" data-opens="news">Yenilikler</button><button id="pauseAbout" class="quiet" data-opens="about">Oyun hakkında</button><button id="home" class="quiet">Ana menüye dön</button></div>
 <p class="fine">Harita verileri © <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap contributors</a>, ODbL. Terrain produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA&#59; all rights reserved.</p>
 </section></div></div>
 <dialog id="settings" aria-labelledby="settingsTitle"><h2 id="settingsTitle">Ayarlar</h2>
@@ -140,6 +143,29 @@ dialog h2 + .setting{border-top:0;margin-top:6px}
 <dialog id="controls" aria-labelledby="controlsTitle"><h2 id="controlsTitle">Kontroller</h2>
 <dl id="keys"><dt><kbd>W</kbd> <kbd>↑</kbd></dt><dd>Gaz</dd><dt><kbd>S</kbd> <kbd>↓</kbd></dt><dd>Fren, basılı tutunca geri</dd><dt><kbd>A</kbd> <kbd>D</kbd> <kbd>←</kbd> <kbd>→</kbd></dt><dd>Direksiyon</dd><dt><kbd>Boşluk</kbd></dt><dd>El frenini çek veya bırak</dd><dt><kbd>J</kbd> <kbd>K</kbd></dt><dd>Sol ve sağ sinyal</dd><dt><kbd>B</kbd></dt><dd>Korna, karşıdan gelen yol versin</dd><dt><kbd>C</kbd></dt><dd>Kamera; etrafa bakmak için sürükleyin</dd><dt><kbd>M</kbd></dt><dd>Otomatik veya manuel vites</dd><dt><kbd>Q</kbd> <kbd>E</kbd></dt><dd>Vites düşür, yükselt</dd><dt><kbd>N</kbd></dt><dd>Takside yeni çağrı</dd><dt><kbd>R</kbd></dt><dd>Başlangıca dön</dd><dt><kbd>H</kbd></dt><dd>Göstergeleri gizle veya göster</dd><dt><kbd>Esc</kbd></dt><dd>Harita ve menü</dd></dl>
 <button class="primary" data-closes autofocus>Tamam</button></dialog>
+<dialog id="news" data-version="0.11.0" aria-labelledby="newsTitle"><h2 id="newsTitle">Mahallede neler değişti?</h2>
+<p class="version">Sürüm 0.11.0 · 26 Aralık 2026</p>
+<h3>Sokaklar</h3>
+<ul>
+<li>Kediler sokağa indi. Kaldırımda yayalar da var ama mahallenin sahibi belli.</li>
+<li>Güvercinler artık arabadan ürküyor. Kediler hiç oralı değil.</li>
+<li>Dokuz tür ağaç diktik. Yaklaşınca birden şekil değiştirme huylarını da bıraktırdık.</li>
+<li>Seğmenler, Kuğulu ve 21 küçük parkı baştan düzenledik. Kuğular yerinde, sayabilirsiniz.</li>
+<li>Binalar yeni cephelere ve çatılara kavuştu, mahalleye beş cami eklendi. Güneş de sonunda cephelere vurmaya karar verdi.</li>
+</ul>
+<h3>Direksiyon başında</h3>
+<ul>
+<li><kbd>B</kbd> ile korna çalabilirsiniz. Karşıdan gelen yol veriyor. Evet, gerçekten.</li>
+<li>Sıradaki dönüş artık ekranda. “Buradan mı dönecektik?” devri kapandı.</li>
+<li>Taksi yolcuları nereye gittiklerini söylüyor. Yolculuk bitince puanınızı ve sürenizi görüyorsunuz.</li>
+<li>Trafik düğümleri daha kolay çözülüyor. Dar sokakta inatlaşan yine çıkabilir, burası Ankara.</li>
+</ul>
+<h3>Menüler</h3>
+<ul>
+<li>Düğmeleri hizaya soktuk. Ayarlar tek pencerede, oyunu duraklatınca da elinizin altında.</li>
+<li>Ses ve trafik tercihleriniz artık unutulmuyor.</li>
+</ul>
+<button class="primary" data-closes autofocus>Hadi sürelim</button></dialog>
 <dialog id="about" aria-labelledby="aboutTitle">
 <h2 id="aboutTitle">Oyun Hakkında</h2>
 <p>YOKUŞ bir sürüş simülasyonudur. Gerçek trafik, yol durumu veya navigasyon bilgisi olarak kullanılmamalıdır. Trafik kurallarına uyun ve sorumlu sürün.</p>
@@ -151,7 +177,7 @@ dialog h2 + .setting{border-top:0;margin-top:6px}
 <p>Three.js — MIT lisansı. Lisans metni proje içindeki THREE-LICENSE.txt dosyasında ve tek HTML sürümünün kaynak kodunda yer alır.</p>
 <button id="closeAbout" class="primary" data-closes autofocus>Tamam</button></dialog>
 <script>
-// Settings, controls and about open the same way from the title and the pause menu.
+// Settings, controls, news and about open the same way from the title and the pause menu.
 for (const button of document.querySelectorAll('[data-opens]')) button.onclick = () => {
   const sheet = document.getElementById(button.dataset.opens);
   // Safari does not focus a clicked button; closing returns focus to whatever had it here.
@@ -169,6 +195,17 @@ for (const sheet of document.querySelectorAll('dialog')) {
   });
   sheet.addEventListener('pointerdown', (event) => { if (event.target === sheet && (event.offsetX < 0 || event.offsetY < 0 || event.offsetX > sheet.offsetWidth || event.offsetY > sheet.offsetHeight)) sheet.close(); });
 }
+// The notes open by themselves once per version on this device, for new and returning players.
+window.showYokusNews = function () {
+  if (new URLSearchParams(location.search).has('review')) return;
+  const news = document.getElementById('news');
+  try {
+    if (localStorage.getItem('yokus.news') === news.dataset.version) return;
+    localStorage.setItem('yokus.news', news.dataset.version);
+  } catch { /* Without storage the notes open on every visit. */ }
+  news.showModal();
+  news.scrollTop = 0;
+};
 </script>
 <div id="notice"></div>
 <div id="credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap contributors</a> &nbsp; · &nbsp; Copernicus GLO-30</div>
@@ -179,6 +216,8 @@ for (const sheet of document.querySelectorAll('dialog')) {
 <script>
 window.showYokusFailure = function(message) {
   if (!document.getElementById('failure').hidden) return;
+  // An open sheet would sit above the failure message.
+  for (const sheet of document.querySelectorAll('dialog[open]')) sheet.close();
   document.getElementById('failureText').textContent = message;
   document.getElementById('failure').hidden = false;
   document.getElementById('retry').onclick = function() { location.reload(); };
@@ -343,6 +382,7 @@ document.getElementById('failure').addEventListener('keydown', function(event) {
     started = true;
     notice.hidden = true;
     document.getElementById('title').inert = false;
+    window.showYokusNews();
     const original = document.getElementById('gameScript').content.querySelector('script');
     const script = document.createElement('script');
     if (original.hasAttribute('src')) script.src = original.getAttribute('src');
